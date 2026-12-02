@@ -112,6 +112,7 @@ function snapshot(PDO $db): array
         'csrf' => $_SESSION['csrf'],
         'db' => [
             'l' => $db->query('SELECT id, nome, tipo, parent_id AS parentId FROM locais ORDER BY nome')->fetchAll(PDO::FETCH_ASSOC),
+            'cats' => $db->query('SELECT nome FROM categorias_chamado ORDER BY nome')->fetchAll(PDO::FETCH_COLUMN),
             'c' => $c, 'a' => $a, 'k' => $k, 'i' => $invites,
         ],
     ];
@@ -199,8 +200,15 @@ try {
         $descricao = required($data, 'd', 2000);
         $user = $_SESSION['user'];
         $prio = automaticPriority($descricao);
+        if (($_SESSION['user']['role'] ?? '') === 'admin' && isset($data['p']) && $data['p'] !== '') {
+            $chosenPriority = (int) $data['p'];
+            if ($chosenPriority < 1 || $chosenPriority > 4) fail('Gravidade inválida.');
+            $prio = $chosenPriority;
+        }
         $categoria = required($data, 'cat', 80);
-        if (!in_array($categoria, ['Elétrica', 'Hidráulica', 'Estrutural', 'Limpeza', 'Equipamentos', 'Outros'], true)) fail('Categoria inválida.');
+        $stmt = $db->prepare('SELECT 1 FROM categorias_chamado WHERE nome = ?');
+        $stmt->execute([$categoria]);
+        if (!$stmt->fetchColumn()) fail('Categoria inválida.');
         $setor = field($data, 'setor', 100);
         $subsetor = field($data, 'subsetor', 100);
         $patrimonio = field($data, 'pat', 80);
@@ -214,6 +222,17 @@ try {
         reply(['id' => $id]);
     }
     admin();
+    if ($action === 'categoria') {
+        $nome = required($data, 'nome', 80);
+        try {
+            $stmt = $db->prepare('INSERT INTO categorias_chamado (nome) VALUES (?)');
+            $stmt->execute([$nome]);
+        } catch (PDOException $e) {
+            if ($e->getCode() === '23000') fail('Essa categoria já está cadastrada.');
+            throw $e;
+        }
+        reply(snapshot($db));
+    }
     if ($action === 'invite') {
         $email = mb_strtolower(required($data, 'email', 254));
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) fail('Informe um e-mail válido.');

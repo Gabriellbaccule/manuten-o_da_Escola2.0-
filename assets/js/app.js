@@ -13,7 +13,7 @@ const icons=()=>window.lucide&&lucide.createIcons();
 try{document.documentElement.dataset.theme=localStorage.getItem('etec-theme')==='dark'?'dark':'light'}catch(_){document.documentElement.dataset.theme='light'}
 function themeButton(){const dark=document.documentElement.dataset.theme==='dark',b=$('#theme-toggle');b.setAttribute('aria-label',dark?'Ativar modo claro':'Ativar modo escuro');b.innerHTML=`<i aria-hidden="true" data-lucide="${dark?'sun':'moon'}"></i>`}
 
-let db={l:[],c:[],a:[],k:[],i:[]},user=null,csrf='',lastInviteUrl='';
+let db={l:[],cats:[],c:[],a:[],k:[],i:[]},user=null,csrf='',lastInviteUrl='';
 const admin=()=>user?.role==='admin';
 const api=async(action,body={})=>{
  const response=await fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,csrf,...body})});
@@ -32,6 +32,8 @@ const open=c=>'apm'.includes(c.st);
 const loc=c=>esc(by(db.l,c.localId)?.nome);
 const dias=c=>Math.max(0,Math.round((Date.now()-new Date(c.aberto+'T00:00'))/864e5));
 const lo=()=>Object.fromEntries(db.l.map(l=>[l.id,l.nome]));
+const caminhoLocal=id=>{const nomes=[];let local=by(db.l,id);while(local){nomes.unshift(local.nome);local=by(db.l,local.parentId)}return nomes.join(' / ')};
+const locaisFinais=()=>Object.fromEntries(db.l.filter(local=>!db.l.some(child=>child.parentId==local.id)).map(local=>[local.id,caminhoLocal(local.id)]));
 const bs=s=>`<span class="b s-${s}"><i aria-hidden="true" data-lucide="${SI[s]}"></i>${S[s]}</span>`;
 const bp=p=>`<span class="b p-${p}"><i aria-hidden="true" data-lucide="${PI[p]}"></i>${P[p]}</span>`;
 const opts=(o,sel,all)=>(all?`<option value="">${all}</option>`:'')+Object.entries(o).map(([k,v])=>`<option value="${esc(k)}"${k==sel?' selected':''}>${esc(v)}</option>`).join('');
@@ -55,20 +57,18 @@ function rows(){
  return r.length?r.map(c=>`<tr><td data-l="Nº">#${c.id}</td><td data-l="Chamado"><a href="#/chamado/${c.id}"><b>${esc(c.titulo)}</b></a><br><span class="mu">${loc(c)} · ${esc(c.cat)}${c.setor?' · '+esc(c.setor):''}${c.subsetor?' · '+esc(c.subsetor):''}</span></td><td data-l="Prioridade">${bp(c.prio)}</td><td data-l="Situação">${bs(c.st)}</td><td data-l="Responsável">${esc(c.resp)||'—'}</td><td data-l="Aberto em">${dt(c.aberto)}</td></tr>`).join(''):'<tr><td colspan="6">Nenhum chamado com esses filtros.</td></tr>';
 }
 function vLista(){
- return `<div class="page-intro"><span class="eyebrow">${admin()?'ADMINISTRAÇÃO':'ÁREA DO ALUNO'}</span><h1>${admin()?'Chamados':'Meus chamados'}</h1><p>${admin()?'Filtre e acompanhe todos os pedidos de manutenção.':'Veja a situação e o histórico dos pedidos feitos na sua conta.'}</p></div><div class="filter-panel row"><div><label for="fq">Pesquisar</label><input id="fq" data-flt="q" value="${esc(F.q||'')}" placeholder="Descrição, local, categoria..."></div><div><label for="fo">Ordenar prioridade</label><select id="fo" data-flt="order">${opts({desc:'Maior para menor',asc:'Menor para maior'},F.order||'','Padrão')}</select></div><div><label for="fs">Situação</label><select id="fs" data-flt="s">${opts(S,F.s,'Todas')}</select></div><div><label for="fp">Prioridade</label><select id="fp" data-flt="p">${opts(P,F.p,'Todas')}</select></div><div><label for="fl">Local</label><select id="fl" data-flt="l">${opts(lo(),F.l,'Todos')}</select></div><div><label for="fc">Categoria</label><select id="fc" data-flt="cat">${opts({Elétrica:'Elétrica',Hidráulica:'Hidráulica',Estrutural:'Estrutural',Limpeza:'Limpeza',Equipamentos:'Equipamentos',Outros:'Outros'},F.cat,'Todas')}</select></div>${admin()?`<div><label for="fmin">Custo mínimo</label><input id="fmin" type="number" min="0" step="0.01" data-flt="min" value="${esc(F.min||'')}"></div><div><label for="fmax">Custo máximo</label><input id="fmax" type="number" min="0" step="0.01" data-flt="max" value="${esc(F.max||'')}"></div>`:''}</div>
+ return `<div class="page-intro"><span class="eyebrow">${admin()?'ADMINISTRAÇÃO':'ÁREA DO ALUNO'}</span><h1>${admin()?'Chamados':'Meus chamados'}</h1><p>${admin()?'Filtre e acompanhe todos os pedidos de manutenção.':'Veja a situação e o histórico dos pedidos feitos na sua conta.'}</p></div><div class="filter-panel row"><div><label for="fq">Pesquisar</label><input id="fq" data-flt="q" value="${esc(F.q||'')}" placeholder="Descrição, local, categoria..."></div><div><label for="fo">Ordenar prioridade</label><select id="fo" data-flt="order">${opts({desc:'Maior para menor',asc:'Menor para maior'},F.order||'','Padrão')}</select></div><div><label for="fs">Situação</label><select id="fs" data-flt="s">${opts(S,F.s,'Todas')}</select></div><div><label for="fp">Prioridade</label><select id="fp" data-flt="p">${opts(P,F.p,'Todas')}</select></div><div><label for="fl">Local</label><select id="fl" data-flt="l">${opts(lo(),F.l,'Todos')}</select></div><div><label for="fc">Categoria</label><select id="fc" data-flt="cat">${opts(arr(db.cats||[]),F.cat,'Todas')}</select></div>${admin()?`<div><label for="fmin">Custo mínimo</label><input id="fmin" type="number" min="0" step="0.01" data-flt="min" value="${esc(F.min||'')}"></div><div><label for="fmax">Custo máximo</label><input id="fmax" type="number" min="0" step="0.01" data-flt="max" value="${esc(F.max||'')}"></div>`:''}</div>
  <div class="table-shell"><table class="rt"><thead><tr><th>Nº</th><th>Chamado</th><th>Prioridade</th><th>Situação</th><th>Responsável</th><th>Aberto em</th></tr></thead><tbody id="rows">${rows()}</tbody></table></div>`;
 }
 
 function vNovo(){
  return `<div class="page-intro"><span class="eyebrow">PEDIDO DE MANUTENÇÃO</span><h1>Novo chamado</h1><p>Descreva o problema e escolha onde ele acontece.</p></div><form class="card" data-f="novo">
- <label for="l1">Apartamento ou bloco</label><select id="l1" required>${opts(Object.fromEntries(db.l.filter(x=>!x.parentId).map(x=>[x.id,x.nome])),'','Escolha')}</select><label for="l2">Cor ou setor</label><select id="l2" required disabled><option value="">Escolha primeiro</option></select><label for="l">Quarto ou apartamento</label><select id="l" name="l" required disabled><option value="">Escolha primeiro</option></select>
- <label for="cat">Categoria</label><select id="cat" name="cat">${opts({Elétrica:'Elétrica',Hidráulica:'Hidráulica',Estrutural:'Estrutural',Limpeza:'Limpeza',Equipamentos:'Equipamentos',Outros:'Outros'},'Outros')}</select>
- <label for="setor">Setor</label><input id="setor" name="setor" placeholder="Ex.: Alojamento feminino">
- <label for="subsetor">Subsetor / quarto</label><input id="subsetor" name="subsetor" placeholder="Ex.: Laranja, quarto 3">
+ <label for="l">Localização (bloco, setor e quarto/apartamento)</label><select id="l" name="l" required>${opts(locaisFinais(),'','Escolha a localização')}</select>
+ <label for="cat">Categoria</label><select id="cat" name="cat" required>${opts(arr(db.cats||[]),'','Escolha uma categoria')}</select>
  <label for="pat">Código de patrimônio (opcional)</label><input id="pat" name="pat" maxlength="80">
  <label for="t">O que precisa de conserto</label><input id="t" name="t" required maxlength="80">
  <label for="d">Descrição do problema</label><textarea id="d" name="d" required></textarea>
- <div class="row"><div><span class="field-label">Prioridade automática</span><p class="readonly">Definida pela descrição; ADM pode ajustar depois.</p></div><div><span class="field-label">Solicitante</span><p class="readonly">${esc(user.name)}</p></div></div><p class="err" role="alert"></p>
+ <div class="row"><div>${admin()?`<label for="p">Gravidade (opcional)</label><select id="p" name="p">${opts(P,'','Automática pela descrição')}</select>`:`<span class="field-label">Gravidade automática</span><p class="readonly">Definida pela descrição.</p>`}</div><div><span class="field-label">Solicitante</span><p class="readonly">${esc(user.name)}</p></div></div><p class="err" role="alert"></p>
  <button class="btn"><i aria-hidden="true" data-lucide="plus"></i>Abrir chamado</button></form>`;
 }
 
@@ -98,7 +98,7 @@ function vChamado(id){
 
 function vLocais(){
  const roots=db.l.filter(x=>!x.parentId);
- return `<div class="page-intro"><span class="eyebrow">ADMINISTRAÇÃO / CADASTROS</span><h1>Locais e hierarquia</h1><p>Cadastre blocos, setores e quartos em níveis.</p></div><div class="location-grid">${roots.map(a=>`<section class="card location-card"><h2>${esc(a.nome)}</h2><ul>${db.l.filter(b=>b.parentId==a.id).map(b=>`<li>${esc(b.nome)}<ul>${db.l.filter(c=>c.parentId==b.id).map(c=>`<li>${esc(c.nome)}</li>`).join('')}</ul></li>`).join('')}</ul></section>`).join('')}</div><form class="card" data-f="local"><h2>Cadastrar nível</h2><label for="ln">Nome</label><input id="ln" name="nome" required><label for="lt">Tipo</label><select id="lt" name="tipo">${opts(arr(TL))}</select><label for="lp">Local superior (vazio para bloco)</label><select id="lp" name="parent"><option value="">Raiz</option>${opts(Object.fromEntries(db.l.map(l=>[l.id,l.nome+' — '+l.tipo])),'')}</select><button class="btn">Cadastrar local</button></form>`;
+ return `<div class="page-intro"><span class="eyebrow">ADMINISTRAÇÃO / CADASTROS</span><h1>Locais e categorias</h1><p>Cadastre os locais e as categorias disponíveis nos chamados.</p></div><div class="location-grid">${roots.map(a=>`<section class="card location-card"><h2>${esc(a.nome)}</h2><ul>${db.l.filter(b=>b.parentId==a.id).map(b=>`<li>${esc(b.nome)}<ul>${db.l.filter(c=>c.parentId==b.id).map(c=>`<li>${esc(c.nome)}</li>`).join('')}</ul></li>`).join('')}</ul></section>`).join('')}</div><form class="card" data-f="local"><h2>Cadastrar nível</h2><label for="ln">Nome</label><input id="ln" name="nome" required><label for="lt">Tipo</label><select id="lt" name="tipo">${opts(arr(TL))}</select><label for="lp">Local superior (vazio para bloco)</label><select id="lp" name="parent"><option value="">Raiz</option>${opts(Object.fromEntries(db.l.map(l=>[l.id,l.nome+' — '+l.tipo])),'')}</select><button class="btn">Cadastrar local</button></form><form class="card" data-f="categoria"><h2>Cadastrar categoria</h2><p>${(db.cats||[]).map(esc).join(' · ')||'Nenhuma categoria cadastrada.'}</p><label for="cn">Nome da categoria</label><input id="cn" name="nome" maxlength="80" required><button class="btn">Cadastrar categoria</button></form>`;
 }
 
 function relBody(){
@@ -209,8 +209,6 @@ document.addEventListener('change',e=>{
  const t=e.target;
  if(t.dataset.flt){F[t.dataset.flt]=t.value;$('#rows').innerHTML=rows();icons()}
  else if(t.id==='st')$('#cf').hidden=t.value!=='c';
- else if(t.id==='l1'){const c=db.l.filter(x=>x.parentId==t.value),level2=$('#l2'),leaf=$('#l');level2.innerHTML=opts(Object.fromEntries(c.map(x=>[x.id,x.nome])),'','Escolha o setor');level2.disabled=!c.length;level2.required=!!c.length;leaf.innerHTML=c.length?'<option value="">Escolha o quarto</option>':`<option value="${esc(t.value)}">${esc(by(db.l,t.value)?.nome||'Local selecionado')}</option>`;leaf.disabled=!!c.length;leaf.required=!!c.length;$('#setor').required=!c.length;$('#subsetor').required=!c.length}
- else if(t.id==='l2'){const c=db.l.filter(x=>x.parentId==t.value),leaf=$('#l');leaf.innerHTML=c.length?opts(Object.fromEntries(c.map(x=>[x.id,x.nome])),'','Escolha o quarto'):`<option value="${esc(t.value)}">${esc(by(db.l,t.value)?.nome||'Setor selecionado')}</option>`;leaf.disabled=false;leaf.required=!!c.length;$('#subsetor').required=!c.length}
  else if(t.dataset.prio){ api('prioridade',{id:+t.dataset.prio,p:+t.value}).then(()=>load().then(()=>route())).catch(err=>alert(err.message)); }
  else if(t.dataset.rel){R[t.dataset.rel]=t.value;$('#rb').innerHTML=relBody()}
 });

@@ -61,3 +61,6 @@ INSERT IGNORE INTO andamentos (id, chamado_id, quando, situacao, observacao, aut
 
 INSERT IGNORE INTO custos (id, chamado_id, tipo, descricao, quantidade, valor) VALUES
   (1, 3, 'Material', 'Óleo e filtros', 1, 380.00);
+INSERT IGNORE INTO categorias_chamado (nome) VALUES
+  ('Elétrica'), ('Hidráulica'), ('Estrutural'), ('Limpeza'), ('Equipamentos'), ('Outros');
+

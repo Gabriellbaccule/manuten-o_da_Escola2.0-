@@ -9,7 +9,7 @@ Sistema de chamados para instalações, espaços e equipamentos da ETEC Orlando 
 | Cria uma conta e entra no sistema. | Entra com a conta criada na instalação. |
 | Abre chamados para um local e equipamento opcional. | Vê todos os chamados e filtra por situação, prioridade e local. |
 | Consulta apenas os próprios chamados, situação e histórico. | Define responsável, situação e andamento; conclui ou cancela chamados. |
-| Não vê custos nem altera cadastros. | Registra materiais e serviços, cadastra locais e equipamentos e consulta o relatório por local. |
+| Não vê custos nem altera cadastros. | Define gravidade, registra materiais e serviços, cadastra locais e categorias e consulta o relatório por local. |
 | — | Convida outros administradores por link de uso único, com validade de 72 horas. |
 
 O PHP aplica as permissões. Esconder um botão na interface não altera o acesso à API.
@@ -58,4 +58,4 @@ Na área **Administradores**, informe o e-mail institucional e gere um convite. 
 
 ### Atualização para locais hierárquicos e categorias
 
-Em uma instalação existente, faça backup do banco e execute `migration_melhorias.sql` uma única vez antes de publicar os arquivos novos. A migração mantém chamados, históricos e custos, copia o patrimônio dos equipamentos vinculados aos chamados e então remove o catálogo de equipamentos. O cadastro legado de locais permanece como nível raiz; a administração deve cadastrar os setores e quartos correspondentes em `Locais` para liberar a seleção em cascata.
+Em uma instalação existente, faça backup do banco e execute `migration_melhorias.sql` uma única vez antes de publicar os arquivos novos. A migração mantém chamados, históricos e custos, copia o patrimônio dos equipamentos vinculados aos chamados e então remove o catálogo de equipamentos. O cadastro legado de locais permanece como nível raiz; a administração cadastra os setores e quartos em `Locais`. Em bancos que já passaram por essa migração, execute `migration_categorias.sql` uma única vez para criar a tabela com as categorias iniciais. Novas categorias são cadastradas em **Locais e categorias**. Um administrador pode escolher a gravidade ao abrir um chamado; se deixar em branco, ela é estimada pela descrição.

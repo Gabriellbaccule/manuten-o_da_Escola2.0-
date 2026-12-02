@@ -32,6 +32,13 @@ CREATE TABLE IF NOT EXISTS locais (
   CONSTRAINT fk_locais_parent FOREIGN KEY (parent_id) REFERENCES locais (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS categorias_chamado (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nome VARCHAR(80) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_categorias_chamado_nome (nome)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS chamados (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id INT UNSIGNED NULL,
